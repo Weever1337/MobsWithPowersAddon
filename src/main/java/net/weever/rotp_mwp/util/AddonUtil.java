@@ -11,11 +11,16 @@ import com.github.standobyte.jojo.power.impl.stand.StandUtil;
 import com.github.standobyte.jojo.power.impl.stand.type.StandType;
 import com.github.standobyte.jojo.util.general.MathUtil;
 import com.github.standobyte.jojo.util.mod.JojoModUtil;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.MobEntity;
 import net.minecraft.entity.merchant.villager.VillagerEntity;
+import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.World;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
@@ -46,12 +51,42 @@ public class AddonUtil {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onMobSpawn(EntityJoinWorldEvent event) {
         Entity entity = event.getEntity();
+        World world = entity.level;
 
-        if (entity.level.isClientSide() || !(entity instanceof MobEntity)
+        if (world.isClientSide() || !(entity instanceof MobEntity)
                 || CapabilityAdderForAll.isBlockedEntity(entity)
                 || entity.getPersistentData().getBoolean(PROCESSED_TAG)
                 || isGECreated(entity)) {
             return;
+        }
+
+        boolean requireAdvancement = Config.getCommonConfigInstance(false).requireStandAdvancementToSpawnMobsWithPowers.get();
+        if (requireAdvancement) {
+            MinecraftServer server = world.getServer();
+            if (server == null) {
+                return;
+            }
+
+            ResourceLocation advancementId = new ResourceLocation("jojo:jojo/summon_stand");
+            Advancement advancement = server.getAdvancements().getAdvancement(advancementId);
+
+            if (advancement == null) {
+                MobsWithPowersAddon.getLogger().warn("The configured 'standAdvancementId' does not exist. Mobs with stands will not spawn.");
+                return;
+            } // jojo:jojo/summon_stand
+
+            boolean advancementUnlocked = false;
+            for (ServerPlayerEntity player : server.getPlayerList().getPlayers()) {
+                AdvancementProgress progress = player.getAdvancements().getOrStartProgress(advancement);
+                if (progress.isDone()) {
+                    advancementUnlocked = true;
+                    break;
+                }
+            }
+
+            if (!advancementUnlocked) {
+                return;
+            }
         }
 
         MobEntity mobEntity = (MobEntity) entity;

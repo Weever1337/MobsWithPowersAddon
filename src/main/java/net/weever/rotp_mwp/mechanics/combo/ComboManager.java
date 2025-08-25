@@ -5,9 +5,8 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import net.minecraft.resources.IResource;
 import net.minecraft.resources.IResourceManager;
+import net.minecraft.resources.IResourceManagerReloadListener;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.resource.IResourceType;
-import net.minecraftforge.resource.ISelectiveResourceReloadListener;
 import net.weever.rotp_mwp.MobsWithPowersAddon;
 import org.jetbrains.annotations.NotNull;
 
@@ -17,9 +16,8 @@ import java.lang.reflect.Type;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Predicate;
 
-public class ComboManager implements ISelectiveResourceReloadListener {
+public class ComboManager implements IResourceManagerReloadListener {
     private static final String STAND_FOLDER_NAME = "stand_combos";
     private static final String NON_STAND_FOLDER_NAME = "nonstand_combos";
 
@@ -35,7 +33,7 @@ public class ComboManager implements ISelectiveResourceReloadListener {
     private static final Map<String, NonStandComboData> NON_STAND_COMBOS = new HashMap<>();
 
     @Override
-    public void onResourceManagerReload(IResourceManager resourceManager, @NotNull Predicate<IResourceType> resourcePredicate) {
+    public void onResourceManagerReload(@NotNull IResourceManager resourceManager) {
         loadStandCombos(resourceManager);
         loadNonStandCombos(resourceManager);
     }

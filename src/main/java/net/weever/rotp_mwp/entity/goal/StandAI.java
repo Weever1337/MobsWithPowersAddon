@@ -30,13 +30,16 @@ public class StandAI extends Goal {
     private int comboResetTicks = 0;
     private static final int MAX_COMBO_TICK_DELAY = 60;
 
+    private int blockCooldown = 0;
+    private static final int BLOCK_COOLDOWN_TICKS = 80;
+
     public StandAI(MobEntity mobEntity) {
         this.mobEntity = mobEntity;
     }
 
     @Override
     public boolean canUse() {
-        return IStandPower.getStandPowerOptional(mobEntity).map(power -> power.getType() != null).orElse(false) && mobEntity.isAlive();
+        return IStandPower.getStandPowerOptional(mobEntity).map(power -> power.getType() != null).orElse(false) && mobEntity.isAlive() && mobEntity.getTarget() != mobEntity;
     }
 
     @Override
@@ -81,12 +84,13 @@ public class StandAI extends Goal {
             String blockActionName = comboData.getBlockAction();
             StandAction blockAction = allActions.get(blockActionName);
 
-            boolean wasRecentlyHurt = mobEntity.getLastHurtByMob() != null && mobEntity.tickCount - mobEntity.getLastHurtByMobTimestamp() < 40;
-            boolean shouldPreemptivelyBlock = random.nextFloat() < 0.15f;
+            boolean wasRecentlyHert = mobEntity.tickCount - mobEntity.getLastHurtByMobTimestamp() < 20;
+            boolean shouldPreemptivelyBlock = random.nextFloat() < 0.05f;
 
-            if (blockAction != null && (wasRecentlyHurt || shouldPreemptivelyBlock)) {
+            if (blockAction != null && blockCooldown <= 0 && (wasRecentlyHert || shouldPreemptivelyBlock)) {
                 if (isActionAvailable(power, blockAction, null, mobEntity.distanceTo(target))) {
                     performAction(power, blockAction);
+                    this.blockCooldown = BLOCK_COOLDOWN_TICKS;
                     return;
                 }
             }
@@ -123,6 +127,7 @@ public class StandAI extends Goal {
             comboResetTicks = MAX_COMBO_TICK_DELAY;
         } else {
             resetCombo();
+            performRandomAvailableAction(power, allActions, target);
         }
     }
 
@@ -157,6 +162,10 @@ public class StandAI extends Goal {
     private void performRandomAvailableAction(IStandPower power, Map<String, StandAction> allActions, LivingEntity target) {
         List<StandAction> availableActions = allActions.values().stream()
                 .filter(action -> isActionAvailable(power, action, null, mobEntity.distanceTo(target)))
+                .filter(action -> {
+                    StandComboData comboData = ComboManager.getDataForStand(power.getType().getRegistryName().toString());
+                    return comboData == null || !action.getRegistryName().toString().equals(comboData.getBlockAction());
+                })
                 .collect(Collectors.toList());
 
         if (!availableActions.isEmpty()) {
@@ -237,6 +246,9 @@ public class StandAI extends Goal {
                 cooldownMap.put(action, cooldown - 1);
             }
         });
+        if (blockCooldown > 0) {
+            blockCooldown--;
+        }
     }
 
     @Override

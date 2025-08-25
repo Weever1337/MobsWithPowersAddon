@@ -85,6 +85,7 @@ public class Config {
         public final ForgeConfigSpec.BooleanValue dropStandDiscFromMobs;
         public final ForgeConfigSpec.BooleanValue spawnBoy2Man;
         public final ForgeConfigSpec.BooleanValue useWIPComboSystem;
+        public final ForgeConfigSpec.BooleanValue requireStandAdvancementToSpawnMobsWithPowers;
         private boolean loaded = false;
 
         private Common(ForgeConfigSpec.Builder builder) {
@@ -161,6 +162,11 @@ public class Config {
                     .comment("    Use the advanced combo system for mobs.",
                             "    - If disabled, mobs will use random abilities without any logic.")
                     .define("useWIPComboSystem", true);
+
+            requireStandAdvancementToSpawnMobsWithPowers = builder
+                    .translation("rotp.mwp.config.requirestandadvancementtospawnmobswithpowers")
+                    .comment("    If enabled, mobs will only get a Stand if at least one player on the server has the specified advancement.")
+                    .define("requireStandAdvancementToSpawnMobsWithPowers", true);
             builder.pop();
 
             if (mainPath != null) {
@@ -188,6 +194,7 @@ public class Config {
             private final boolean dropStandDiscFromMobs;
             private final boolean spawnBoy2Man;
             private final boolean useWIPComboSystem;
+            private final boolean requireStandAdvancementToSpawnMobs;
 
             public SyncedValues(PacketBuffer buf) {
                 this.percentageChanceToGettingAStandForMob = buf.readInt();
@@ -222,6 +229,7 @@ public class Config {
                 this.dropStandDiscFromMobs = buf.readBoolean();
                 this.spawnBoy2Man = buf.readBoolean();
                 this.useWIPComboSystem = buf.readBoolean();
+                this.requireStandAdvancementToSpawnMobs = buf.readBoolean();
             }
 
             private SyncedValues(Common config) {
@@ -236,6 +244,7 @@ public class Config {
                 dropStandDiscFromMobs = config.dropStandDiscFromMobs.get();
                 spawnBoy2Man = config.spawnBoy2Man.get();
                 useWIPComboSystem = config.useWIPComboSystem.get();
+                requireStandAdvancementToSpawnMobs = config.requireStandAdvancementToSpawnMobsWithPowers.get();
             }
 
             public static void resetConfig() {
@@ -250,6 +259,7 @@ public class Config {
                 COMMON_SYNCED_TO_CLIENT.dropStandDiscFromMobs.clearCache();
                 COMMON_SYNCED_TO_CLIENT.spawnBoy2Man.clearCache();
                 COMMON_SYNCED_TO_CLIENT.useWIPComboSystem.clearCache();
+                COMMON_SYNCED_TO_CLIENT.requireStandAdvancementToSpawnMobsWithPowers.clearCache();
             }
 
             public static void syncWithClient(ServerPlayerEntity player) {
@@ -288,6 +298,7 @@ public class Config {
                 buf.writeBoolean(dropStandDiscFromMobs);
                 buf.writeBoolean(spawnBoy2Man);
                 buf.writeBoolean(useWIPComboSystem);
+                buf.writeBoolean(requireStandAdvancementToSpawnMobs);
             }
 
             public void changeConfigValues() {
@@ -302,6 +313,7 @@ public class Config {
                 COMMON_SYNCED_TO_CLIENT.dropStandDiscFromMobs.set(dropStandDiscFromMobs);
                 COMMON_SYNCED_TO_CLIENT.spawnBoy2Man.set(spawnBoy2Man);
                 COMMON_SYNCED_TO_CLIENT.useWIPComboSystem.set(useWIPComboSystem);
+                COMMON_SYNCED_TO_CLIENT.requireStandAdvancementToSpawnMobsWithPowers.set(requireStandAdvancementToSpawnMobs);
             }
         }
     }
